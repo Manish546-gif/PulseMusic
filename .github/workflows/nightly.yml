@@ -1,0 +1,126 @@
+name: Nightly Build
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # 2 AM UTC daily
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Comma-separated variants to build'
+        required: true
+        default: 'fossRelease,gmsRelease,fossDebug,gmsDebug'
+        type: string
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+jobs:
+  nightly:
+    name: Nightly Build (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - fossRelease
+          - gmsRelease
+          - fossDebug
+          - gmsDebug
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            build-tools;34.0.0
+            cmake;3.22.1
+            ndk;27.0.12077973
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: nightly-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            nightly-gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build ${{ matrix.variant }}
+        env:
+          BUILD_VARIANT: ${{ matrix.variant }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID }}
+          GH_CLIENT_SECRET: ${{ secrets.GH_CLIENT_SECRET }}
+          FLOW_NEURO_BASE_URL: ${{ secrets.FLOW_NEURO_BASE_URL }}
+          FLOW_NEURO_API_KEY: ${{ secrets.FLOW_NEURO_API_KEY }}
+        run: |
+          ./gradlew :app:assemble${{ matrix.variant }} \
+            --no-daemon \
+            --max-workers="$(nproc)" \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+      - name: Find APKs
+        id: apks
+        run: |
+          APKS=$(find app/build/outputs/apk -name "*${{ matrix.variant }}*.apk" -type f | sort)
+          echo "Found: $APKS"
+          echo "apks<<EOF" >> $GITHUB_OUTPUT
+          echo "$APKS" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Upload Nightly APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PulseMusic-Nightly-${{ matrix.variant }}-${{ github.run_number }}
+          path: ${{ steps.apks.outputs.apks }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Verify Signature (Release)
+        if: matrix.variant == 'fossRelease' || matrix.variant == 'gmsRelease'
+        run: |
+          APKSIG=$(find $ANDROID_HOME/build-tools -name "apksigner" | tail -1)
+          for apk in ${{ steps.apks.outputs.apks }}; do
+            "$APKSIG" verify --verbose --print-certs "$apk"
+          done
+
+  summary:
+    name: Nightly Summary
+    runs-on: ubuntu-latest
+    needs: nightly
+    if: always()
+    steps:
+      - name: Create Summary
+        run: |
+          echo "# Nightly Build #${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Variant | Status | Artifact |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|----------|" >> $GITHUB_STEP_SUMMARY
+          for variant in fossRelease gmsRelease fossDebug gmsDebug; do
+            status="${{ needs.nightly.result }}"
+            echo "| $variant | $status | PulseMusic-Nightly-$variant-${{ github.run_number }} |" >> $GITHUB_STEP_SUMMARY
+          done
