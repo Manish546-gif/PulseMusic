@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+PackageIdentifier: pulseGroup.pulse
+PackageVersion: '@VERSION@'
+PackageLocale: en-US
+Publisher: pulseGroup
+PublisherUrl: https://github.com/pulseGroup
+PublisherSupportUrl: https://github.com/pulseGroup/pulse/issues
+PackageName: pulse Desktop
+PackageUrl: https://github.com/pulseGroup/pulse
+License: GPL-3.0
+LicenseUrl: https://github.com/pulseGroup/pulse/blob/v@VERSION@/LICENSE
+ShortDescription: YouTube Music desktop client
+ReleaseNotesUrl: https://github.com/pulseGroup/pulse/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

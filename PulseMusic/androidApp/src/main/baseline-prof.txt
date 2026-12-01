@@ -1,0 +1,33 @@
+# Home scrolling and player gestures, exercised on the low-end benchmark device.
+# AGP expands these source-level rules and R8 rewrites them for the release DEX.
+# Cold start holds the splash screen until App startup, settings, Koin and the theme are ready.
+HSPLcom/pulse/android/App**->**(**)**
+HSPLcom/pulse/android/MainActivity**->**(**)**
+HSPLcom/pulse/android/NavigationRestorationViewModel**->**(**)**
+HSPLcom/pulse/android/di/**->**(**)**
+HSPLcom/pulse/android/locale/**->**(**)**
+HSPLcom/pulse/android/ui/theme/**->**(**)**
+HSPLcom/pulse/shared/settings/**->**(**)**
+HSPLcom/pulse/shared/ui/theme/**->**(**)**
+HSPLcom/pulse/android/ui/pulseAppKt**->**(**)**
+HSPLcom/pulse/android/ui/screens/HomeScreenKt**->**(**)**
+HSPLcom/pulse/shared/ui/screens/HomeContentKt**->**(**)**
+HSPLcom/pulse/shared/ui/components/SpeedDialGridKt**->**(**)**
+HSPLcom/pulse/android/ui/components/MiniPlayerKt**->**(**)**
+HPLcom/pulse/shared/ui/components/BottomSheetKt**->**(**)**
+HPLcom/pulse/shared/ui/components/BottomSheetState**->**(**)**
+# The expanded player, queue, progress sliders and lyrics redraw every frame while visible.
+HPLcom/pulse/shared/ui/player/**->**(**)**
+HPLcom/pulse/android/ui/player/**->**(**)**
+HPLcom/pulse/shared/ui/components/sliders/**->**(**)**
+HPLcom/pulse/shared/ui/components/lyrics/**->**(**)**
+# Background playback runs these on ExoPlayer's playback thread for hours; keep them out of the interpreter.
+HSPLandroidx/media3/exoplayer/**->**(**)**
+HSPLandroidx/media3/common/**->**(**)**
+HSPLandroidx/media3/decoder/**->**(**)**
+HSPLandroidx/media3/extractor/**->**(**)**
+HSPLandroidx/media3/datasource/**->**(**)**
+HSPLandroidx/media3/session/**->**(**)**
+HSPLcom/pulse/android/playback/**->**(**)**
+HSPLcom/pulse/shared/playback/**->**(**)**
+HSPLcom/pulse/shared/youtube/playback/**->**(**)**

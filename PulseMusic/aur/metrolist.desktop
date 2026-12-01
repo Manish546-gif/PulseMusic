@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=pulse
+Comment=YouTube Music desktop client
+Exec=/usr/bin/pulse %u
+Icon=pulse
+Terminal=false
+StartupWMClass=pulse
+Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/pulse;x-scheme-handler/pulse-auth;

@@ -1,0 +1,8 @@
+#include "../Configuration/Config.xcconfig"
+
+PRODUCT_NAME = PulseMusicWidget
+PRODUCT_BUNDLE_IDENTIFIER = com.manish546.pulsemusic.widget
+CODE_SIGN_ENTITLEMENTS = pulseWidget/pulseWidget.entitlements
+INFOPLIST_FILE = pulseWidget/Info.plist
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SKIP_INSTALL = YES

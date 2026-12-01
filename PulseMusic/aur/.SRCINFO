@@ -1,0 +1,31 @@
+pkgbase = pulse-git
+	pkgdesc = YouTube Music desktop client
+	pkgver = 14.0.0
+	pkgrel = 1
+	url = https://github.com/pulseGroup/pulse
+	arch = x86_64
+	license = GPL-3.0-only
+	makedepends = git
+	makedepends = jdk21-openjdk>=21.0.13.1
+	makedepends = jdk25-temurin>=25.0.5.1
+	depends = alsa-lib
+	depends = dbus
+	depends = fontconfig
+	depends = gtk3
+	depends = hicolor-icon-theme
+	depends = libglvnd
+	depends = libsecret
+	depends = libxi
+	depends = libxrender
+	depends = libxtst
+	depends = webkit2gtk-4.1
+	provides = pulse
+	conflicts = pulse
+	options = !strip
+	options = !debug
+	source = pulse-kmp::git+https://github.com/pulseGroup/pulse.git#branch=main
+	source = pulse.desktop
+	sha256sums = SKIP
+	sha256sums = 1c1b9dedc07ec7ed0efc27f524c21e35727b934791772296bff8f7a4461cbef0
+
+pkgname = pulse-git

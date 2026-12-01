@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=pulse
+Comment=Stream and manage your YouTube Music library
+Exec=com.pulse.desktop %u
+Icon=com.pulse.desktop
+Terminal=false
+Categories=AudioVideo;Player;Music;
+StartupWMClass=pulse
+Keywords=music;player;youtube;streaming;
+MimeType=x-scheme-handler/pulse;x-scheme-handler/pulse-auth;
