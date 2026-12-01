@@ -1,0 +1,3 @@
+[submodule "PulseMusic/metroproto"]
+	path = PulseMusic/metroproto
+	url = https://github.com/MetrolistGroup/metroproto.git

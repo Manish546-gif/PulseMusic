@@ -5,7 +5,7 @@
 
 package com.pulse.listentogether.codec
 
-import com.pulse.music.listentogether.proto.Listentogether
+import com.metrolist.music.listentogether.proto.Listentogether
 import com.pulse.shared.listentogether.network.ApproveJoinPayload
 import com.pulse.shared.listentogether.network.ApproveSuggestionPayload
 import com.pulse.shared.listentogether.network.BufferCompletePayload
