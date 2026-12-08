@@ -238,7 +238,14 @@ private class VerifyReleaseDistributableAction(
         check(listOf(baseArchive, windowsBaseArchive).any { it.isFile && it.length() > 0 }) {
             "Release distributable must contain a base CDS archive"
         }
-        val launcherConfig = root.walkTopDown().single { it.name == "pulse.cfg" }.readText()
+        val launcherConfigs =
+            root.walkTopDown()
+                .filter { it.isFile && it.extension == "cfg" && it.parentFile.name == "app" && !it.nameWithoutExtension.endsWith(".bin") }
+                .toList()
+        check(launcherConfigs.size == 1) {
+            "Release distributable must contain exactly one launcher configuration in its app directory, found ${launcherConfigs.size}"
+        }
+        val launcherConfig = launcherConfigs.single().readText()
         listOf(
             "-Xshare:auto",
             "-XX:+VerifySharedSpaces",

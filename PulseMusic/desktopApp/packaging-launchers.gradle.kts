@@ -5,6 +5,15 @@ import java.nio.file.Files
 
 val appVersion = providers.gradleProperty("appVersion").get()
 
+fun releaseApplicationDirectory(appRoot: File): File {
+    val candidates =
+        appRoot.listFiles()?.filter { it.isDirectory && it.resolve("bin").isDirectory && it.resolve("lib").isDirectory }.orEmpty()
+    check(candidates.size == 1) {
+        "Expected exactly one release application directory in ${appRoot.absolutePath}, found ${candidates.size}"
+    }
+    return candidates.single()
+}
+
 tasks.register("createAppImageLocal") {
     group = "distribution"
     description = "Creates an AppImage using local appimagetool (downloads it if missing)."
@@ -13,7 +22,7 @@ tasks.register("createAppImageLocal") {
 
     val toolsDir = rootProject.file("tools")
     val appImageTool = rootProject.file("tools/appimagetool.AppImage")
-    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/pulse")
+    val packageAppRoot = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app")
     val appDir = file("${layout.buildDirectory.get()}/appimage/pulse.AppDir")
     val outFile = rootProject.file("dist/pulse.AppImage")
 
@@ -26,9 +35,7 @@ tasks.register("createAppImageLocal") {
             )
         }
 
-        if (!packageAppDir.isDirectory) {
-            throw GradleException("Release application directory not found at ${packageAppDir.absolutePath}")
-        }
+        val packageAppDir = releaseApplicationDirectory(packageAppRoot)
         appDir.deleteRecursively()
         if (!packageAppDir.copyRecursively(appDir, overwrite = true)) {
             throw GradleException("Failed to create the AppImage staging directory")
@@ -37,6 +44,19 @@ tasks.register("createAppImageLocal") {
             .walkTopDown()
             .filter { it.isFile && it.canExecute() }
             .forEach { source -> File(appDir, source.relativeTo(packageAppDir).path).setExecutable(true, false) }
+
+        val launcherConfigs =
+            packageAppDir.resolve("lib/app").listFiles()
+                ?.filter { it.isFile && it.extension == "cfg" && !it.nameWithoutExtension.endsWith(".bin") }
+                .orEmpty()
+        check(launcherConfigs.size == 1) {
+            "Expected exactly one release launcher configuration in ${packageAppDir.resolve("lib/app").absolutePath}, found ${launcherConfigs.size}"
+        }
+        val launcherName = launcherConfigs.single().nameWithoutExtension
+        val appImageLauncher = appDir.resolve("bin/pulse")
+        if (launcherName != "pulse" && !appImageLauncher.exists()) {
+            Files.createSymbolicLink(appImageLauncher.toPath(), appImageLauncher.parentFile.resolve(launcherName).toPath().fileName)
+        }
 
         // Compose desktop files can omit the AudioVideo category.
         val desktopFile = file("${appDir.absolutePath}/pulse.desktop")
@@ -100,16 +120,23 @@ tasks.register("patchLinuxLauncher") {
     notCompatibleWithConfigurationCache("File operations are not cached.")
     mustRunAfter(tasks.matching { it.name == "createReleaseDistributable" || it.name == "packageReleaseAppImage" })
 
-    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/pulse")
+    val packageAppRoot = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app")
     val linkedRuntimeDirectory = layout.buildDirectory.dir("compose/tmp/main-release/runtime")
     dependsOn("createReleaseRuntimeImage")
 
     doLast {
+        val packageAppDir = releaseApplicationDirectory(packageAppRoot)
         val binDir = packageAppDir.resolve("bin")
-        val launcher = binDir.resolve("pulse")
-        val realBinary = binDir.resolve("pulse.bin")
         val libAppDir = packageAppDir.resolve("lib/app")
-        val cfgFile = libAppDir.resolve("pulse.cfg")
+        val launcherConfigs =
+            libAppDir.listFiles()?.filter { it.isFile && it.extension == "cfg" && !it.nameWithoutExtension.endsWith(".bin") }.orEmpty()
+        check(launcherConfigs.size == 1) {
+            "Expected exactly one release launcher configuration in ${libAppDir.absolutePath}, found ${launcherConfigs.size}"
+        }
+        val cfgFile = launcherConfigs.single()
+        val launcherName = cfgFile.nameWithoutExtension
+        val launcher = binDir.resolve(launcherName)
+        val realBinary = binDir.resolve("pulse.bin")
         val newCfgFile = binDir.resolve("pulse.bin.cfg")
 
         fun patchCfgFile(file: File) {
